@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
-import { Service, services, company } from "@/lib/content";
+import { Service, services, fullTagline, company } from "@/lib/content";
 import { faqSchema, serviceSchema, breadcrumbSchema } from "@/lib/seo";
 import { photos, photosByService } from "@/lib/media";
 import FAQAccordion from "@/components/ui/FAQAccordion";
@@ -427,7 +427,7 @@ export default function ServicePage({ service }: { service: Service }) {
                       />
                     </div>
                     <div className="p-6 lg:p-7">
-                      <p className="font-display italic text-clay text-[14px] tracking-tight mb-2">{s.tagline}</p>
+                      <p className="font-display italic text-clay text-[14px] tracking-tight mb-2">{fullTagline(s)}</p>
                       <h3 className="font-display text-[24px] sm:text-[26px] text-bark leading-tight tracking-tight font-light group-hover:text-moss transition-colors">
                         {s.name}
                       </h3>

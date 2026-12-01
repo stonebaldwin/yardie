@@ -6,7 +6,7 @@ import PageHero from "@/components/ui/PageHero";
 import RevealOnScroll from "@/components/ui/RevealOnScroll";
 import { TextLink } from "@/components/ui/Button";
 import JsonLd from "@/components/JsonLd";
-import { serviceAreas, services, workGallery, company } from "@/lib/content";
+import { serviceAreas, services, serviceBlurbs, fullTagline, workGallery, company } from "@/lib/content";
 import { photos, cityPhotos } from "@/lib/media";
 import { areaServedSchema, breadcrumbSchema, buildMetadata } from "@/lib/seo";
 
@@ -134,7 +134,7 @@ export default async function ServiceAreaPage({ params }: { params: Promise<{ sl
                     {s.name}
                   </h3>
                   <p className="mt-2.5 text-[14px] sm:text-[14.5px] text-clay leading-relaxed">
-                    {s.tagline}
+                    {serviceBlurbs[s.slug] ?? fullTagline(s)}
                   </p>
                 </Link>
               </li>

@@ -11,8 +11,29 @@ const inputNormal = `${inputBase} border-clay/30`;
 const inputError = `${inputBase} border-terracotta focus:border-terracotta`;
 const labelCls = "block text-[11px]   font-medium text-clay mb-2";
 
-const SERVICES = ["Landscapes", "Pavers & Hardscapes", "Outdoor Kitchens", "Masonry", "Lighting", "Irrigation", "Multiple / Not sure"];
-const BUDGETS = ["Under $25k", "$25k–$50k", "$50k–$100k", "$100k–$250k", "$250k+"];
+const SERVICES = [
+  "Landscape",
+  "Hardscape & Pavers",
+  "Outdoor Structure",
+  "Fencing",
+  "Pool & Pool Surround",
+  "Other",
+] as const;
+
+const BUDGETS = [
+  "$0–$5,000",
+  "$5,000–$10,000",
+  "$10,000–$15,000",
+  "$15,000–$20,000",
+  "$20,000–$25,000",
+  "$25,000–$30,000",
+  "$30,000–$50,000",
+  "$50,000–$75,000",
+  "$75,000–$100,000",
+  "$100,000–$150,000",
+  "$150,000+",
+] as const;
+
 const TIMEFRAMES = ["This season", "Within 6 months", "Within a year", "Exploratory"];
 
 // Single-word labels stay on one line at every breakpoint — the
@@ -30,7 +51,8 @@ type FormState = {
   lastName: string;
   email: string;
   phone: string;
-  service: string;
+  services: string[];
+  otherService: string;
   city: string;
   state: string;
   squareFootage: string;
@@ -42,13 +64,15 @@ type FormState = {
 
 const INITIAL: FormState = {
   firstName: "", lastName: "", email: "", phone: "",
-  service: "", city: "", state: "NC", squareFootage: "",
+  services: [], otherService: "", city: "", state: "NC", squareFootage: "",
   budget: "", startTimeframe: "", endTimeframe: "",
   vision: "",
 };
 
 export default function ConsultationForm() {
+  const cardTopRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const hasNavigatedRef = useRef(false);
   const [step, setStep] = useState(1);
   const [data, setData] = useState<FormState>(INITIAL);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -56,24 +80,48 @@ export default function ConsultationForm() {
   const [errorMsg, setErrorMsg] = useState("");
   const startedRef = useRef(false);
 
-  // Only scroll once the user has advanced past step 1. The previous
-  // ref-based "skip first render" guard didn't survive StrictMode's
-  // double-effect — the ref persisted, the second effect fired, and
-  // page-load visitors got bumped past the hero.
+  // Only scroll after the visitor navigates between steps, and only when the
+  // top of the form card is tucked behind the sticky header or off-screen.
   useEffect(() => {
-    if (step > 1 && formRef.current) {
-      formRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!hasNavigatedRef.current || !cardTopRef.current) return;
+    const offset = window.innerWidth >= 1024 ? 140 : 104;
+    const rect = cardTopRef.current.getBoundingClientRect();
+    if (rect.top < offset - 8 || rect.top > window.innerHeight * 0.55) {
+      window.scrollTo({
+        top: Math.max(0, window.scrollY + rect.top - offset),
+        behavior: "smooth",
+      });
     }
   }, [step]);
 
-  function set<K extends keyof FormState>(key: K, value: FormState[K]) {
+  function markStarted() {
     // §15: record that the visitor engaged the form, once, with no field data.
     if (!startedRef.current) {
       startedRef.current = true;
       analytics.formStart("consultation");
     }
+  }
+
+  function set<K extends keyof FormState>(key: K, value: FormState[K]) {
+    markStarted();
     setData((d) => ({ ...d, [key]: value }));
     setErrors((e) => ({ ...e, [key]: false }));
+  }
+
+  function toggleService(category: string) {
+    markStarted();
+    setData((d) => {
+      const exists = d.services.includes(category);
+      const nextList = exists
+        ? d.services.filter((item) => item !== category)
+        : SERVICES.filter((item) => item === category || d.services.includes(item));
+      return {
+        ...d,
+        services: nextList,
+        otherService: category === "Other" && exists ? "" : d.otherService,
+      };
+    });
+    setErrors((e) => ({ ...e, services: false }));
   }
 
   function validateStep(s: number): boolean {
@@ -84,7 +132,7 @@ export default function ConsultationForm() {
       if (!data.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = true;
       if (!data.phone.trim()) e.phone = true;
     } else if (s === 2) {
-      if (!data.service) e.service = true;
+      if (data.services.length === 0) e.services = true;
       if (!data.city.trim()) e.city = true;
     } else if (s === 3) {
       if (!data.budget) e.budget = true;
@@ -102,32 +150,42 @@ export default function ConsultationForm() {
   function next() {
     if (validateStep(step)) {
       analytics.formStep("consultation", step);
+      hasNavigatedRef.current = true;
       setStep((s) => Math.min(STEPS.length, s + 1));
     }
   }
 
   function prev() {
+    hasNavigatedRef.current = true;
     setStep((s) => Math.max(1, s - 1));
   }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (status === "submitting") return;
+    if (step < STEPS.length) {
+      next();
+      return;
+    }
     if (!validateStep(4)) return;
 
     setStatus("submitting");
     setErrorMsg("");
 
+    const hasOther = data.services.includes("Other");
     const payload = {
       name: `${data.firstName} ${data.lastName}`.trim(),
       email: data.email,
       phone: data.phone,
       city: `${data.city}, ${data.state}`,
-      service: data.service,
+      service: data.services.join(", "),
+      otherService: hasOther ? data.otherService.trim() : "",
       squareFootage: data.squareFootage,
       budget: data.budget,
       startTimeframe: data.startTimeframe,
       endTimeframe: data.endTimeframe,
       vision: data.vision,
+      company: new FormData(e.currentTarget).get("company")?.toString() || "",
     };
 
     try {
@@ -167,7 +225,7 @@ export default function ConsultationForm() {
   }
 
   return (
-    <div className="bg-cream">
+    <div ref={cardTopRef} className="bg-cream scroll-mt-24 lg:scroll-mt-28">
       {/* Stepper — circles centered on a single connector line that
           fills with moss as the user advances. Labels sit below each
           circle, single-word so they don't wrap or fight each other. */}
@@ -272,24 +330,65 @@ export default function ConsultationForm() {
               <h2 className="font-display text-3xl sm:text-4xl text-bark font-light tracking-tight">The project.</h2>
             </div>
             <div>
-              <label className={labelCls}>Primary service <span className="text-terracotta">*</span></label>
-              <div className="flex flex-wrap gap-2 mt-1">
-                {SERVICES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => set("service", s)}
-                    className={`px-4 py-2 text-[13px] tracking-wide border transition-colors ${
- data.service === s
- ? "bg-bark text-cream border-bark"
- : "bg-cream text-bark border-clay/30 hover:border-bark"
- }`}
-                  >
-                    {s}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                <label className="block text-[11px] font-medium text-clay">
+                  Project categories <span className="text-terracotta">*</span>
+                </label>
+                <span className="text-[11px] text-clay/80">Select all that apply</span>
               </div>
-              {errors.service && <p className="text-[11px] text-terracotta mt-2">Please select a service</p>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-1" role="group" aria-label="Project categories">
+                {SERVICES.map((s) => {
+                  const selected = data.services.includes(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => toggleService(s)}
+                      aria-pressed={selected}
+                      className={`flex items-center justify-between gap-3 px-4 py-3 text-left text-[13px] tracking-wide border transition-colors ${
+                        selected
+                          ? "bg-bark text-cream border-bark"
+                          : "bg-cream text-bark border-clay/30 hover:border-bark"
+                      }`}
+                    >
+                      <span>{s}</span>
+                      <span
+                        aria-hidden
+                        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center border transition-colors ${
+                          selected
+                            ? "border-cream/80 bg-cream text-bark"
+                            : "border-clay/40 bg-transparent"
+                        }`}
+                      >
+                        {selected && (
+                          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                          </svg>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.services && (
+                <p className="text-[11px] text-terracotta mt-2">Please select at least one category</p>
+              )}
+
+              {data.services.includes("Other") && (
+                <div className="mt-5">
+                  <label htmlFor="otherService" className={labelCls}>
+                    Tell us about &ldquo;Other&rdquo; <span className="text-clay/70 font-normal">(optional)</span>
+                  </label>
+                  <input
+                    id="otherService"
+                    type="text"
+                    className={inputNormal}
+                    value={data.otherService}
+                    onChange={(e) => set("otherService", e.target.value)}
+                    placeholder="e.g. drainage, outdoor lighting, irrigation, grading..."
+                  />
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               <div className="sm:col-span-2">
@@ -322,17 +421,18 @@ export default function ConsultationForm() {
             </div>
             <div>
               <label className={labelCls}>Construction budget <span className="text-terracotta">*</span></label>
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1" role="group" aria-label="Construction budget">
                 {BUDGETS.map((b) => (
                   <button
                     key={b}
                     type="button"
                     onClick={() => set("budget", b)}
-                    className={`px-4 py-2 text-[13px] border transition-colors ${
- data.budget === b
- ? "bg-bark text-cream border-bark"
- : "bg-cream text-bark border-clay/30 hover:border-bark"
- }`}
+                    aria-pressed={data.budget === b}
+                    className={`px-3 py-2.5 text-[12.5px] sm:text-[13px] tabular-nums border text-center transition-colors ${
+                      data.budget === b
+                        ? "bg-bark text-cream border-bark"
+                        : "bg-cream text-bark border-clay/30 hover:border-bark"
+                    }`}
                   >
                     {b}
                   </button>
@@ -342,17 +442,18 @@ export default function ConsultationForm() {
             </div>
             <div>
               <label className={labelCls}>When would you like to begin? <span className="text-terracotta">*</span></label>
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="flex flex-wrap gap-2 mt-1" role="group" aria-label="Start timeframe">
                 {TIMEFRAMES.map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => set("startTimeframe", t)}
+                    aria-pressed={data.startTimeframe === t}
                     className={`px-4 py-2 text-[13px] border transition-colors ${
- data.startTimeframe === t
- ? "bg-bark text-cream border-bark"
- : "bg-cream text-bark border-clay/30 hover:border-bark"
- }`}
+                      data.startTimeframe === t
+                        ? "bg-bark text-cream border-bark"
+                        : "bg-cream text-bark border-clay/30 hover:border-bark"
+                    }`}
                   >
                     {t}
                   </button>
@@ -401,8 +502,7 @@ export default function ConsultationForm() {
 
           {step < STEPS.length ? (
             <button
-              type="button"
-              onClick={next}
+              type="submit"
               className="group inline-flex items-center justify-center gap-2.5 px-9 py-4 bg-bark text-cream text-[12px] font-medium hover:bg-earth transition-colors"
             >
               Continue

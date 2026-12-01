@@ -67,6 +67,12 @@ export default function Header() {
     };
 
     const update = () => {
+      // On /quote the dark hero contains a tall light form card, so switch to
+      // the solid header backdrop as soon as the page scrolls.
+      if (pathname === "/quote") {
+        setScrolled(window.scrollY >= 32);
+        return;
+      }
       const hero = findHero();
       const triggerY = hero ? hero.offsetTop + hero.offsetHeight - 80 : 80;
       setScrolled(window.scrollY >= triggerY);

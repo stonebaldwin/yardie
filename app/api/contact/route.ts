@@ -47,7 +47,7 @@ async function verifyRecaptcha(token: string | undefined, expectedAction: string
   }
 }
 
-type Payload = Record<string, string>;
+type Payload = Record<string, string | string[] | undefined>;
 type FormType = "contact" | "consultation";
 
 function escapeHtml(value: string) {
@@ -147,7 +147,8 @@ export async function POST(req: Request) {
       email: "Email",
       phone: "Phone",
       city: "Project location",
-      service: "Service",
+      service: "Project categories",
+      otherService: "Other details",
       squareFootage: "Approx. size (sq. ft.)",
       budget: "Budget",
       startTimeframe: "Start timeframe",
@@ -160,10 +161,14 @@ export async function POST(req: Request) {
   // inject extra rows into the notification email by adding keys.
   const fieldLabels = labels[formType];
   const rows = Object.entries(fieldLabels)
-    .map(([key, label]) => ({
-      label,
-      value: (data[key] ?? "").toString().trim().slice(0, MAX_FIELD_LENGTH),
-    }))
+    .map(([key, label]) => {
+      const raw = data[key];
+      const text = Array.isArray(raw) ? raw.filter(Boolean).join(", ") : (raw ?? "").toString();
+      return {
+        label,
+        value: text.trim().slice(0, MAX_FIELD_LENGTH),
+      };
+    })
     .filter((r) => r.value.length > 0);
 
   if (rows.length === 0) {

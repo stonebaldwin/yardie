@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { services } from "@/lib/content";
+import { services, serviceBlurbs, fullTagline } from "@/lib/content";
 import { breadcrumbSchema, buildMetadata } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import { photos, projectPhotos, photosByService } from "@/lib/media";
@@ -21,19 +21,6 @@ export const metadata: Metadata = buildMetadata({
     "outdoor lighting Pitt County",
   ],
 });
-
-const blurbs: Record<string, string> = {
-  landscapes:
-    "Master plans, planting design, and seasonal upkeep tuned to Pitt County soil and the way you live.",
-  hardscapes:
-    "Stone terraces, walkways, retaining walls, and outdoor kitchens — engineered before they're built.",
-  masonry:
-    "Hand-laid stone, brick, and veneer — set by Yardie masons, never subcontracted out.",
-  lighting:
-    "Layered low-voltage path, accent, and architectural lighting — fewer fixtures, better aim, warmer light.",
-  irrigation:
-    "Smart-controller systems sized to plant type and soil — designed to use less water and keep gardens healthier.",
-};
 
 // Featured = the marquee disciplines that lead the page.
 const featuredSlugs = ["landscapes", "patios-pavers", "fire-features"];
@@ -66,20 +53,25 @@ export default function ServicesPage() {
 
       {/* ── Quick index rail ── */}
       <section className="bg-cream border-b border-border sticky top-14 lg:top-[68px] z-30">
-        <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
-          <ul className="flex gap-1.5 overflow-x-auto py-3.5 scrollbar-hide -mx-5 px-5 sm:mx-0 sm:px-0">
+        <div className="relative mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
+          <ul className="flex lg:flex-wrap lg:overflow-visible gap-x-1.5 gap-y-1 overflow-x-auto py-3 scrollbar-hide -mx-5 px-5 sm:mx-0 sm:px-0">
             {services.map((s, i) => (
               <li key={s.slug} className="flex-shrink-0">
                 <a
                   href={`#${s.slug}`}
-                  className="inline-flex items-center justify-center gap-2 px-3 py-1.5 text-[10.5px] text-clay hover:text-moss transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] text-clay hover:text-moss transition-colors whitespace-nowrap"
                 >
-                  <span className="text-stone">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="font-mono text-[10px] text-clay/65">{String(i + 1).padStart(2, "0")}</span>
                   {s.shortName}
                 </a>
               </li>
             ))}
           </ul>
+          {/* Subtle scroll-fade cue on mobile/tablet where the rail scrolls horizontally */}
+          <div
+            aria-hidden
+            className="lg:hidden pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-cream to-transparent"
+          />
         </div>
       </section>
 
@@ -92,8 +84,7 @@ export default function ServicesPage() {
               <span className="italic text-moss">we lead with.</span>
             </h2>
             <p className="mt-5 max-w-xl mx-auto lg:mx-0 text-[14.5px] sm:text-[15px] text-clay leading-relaxed">
-              Landscape, hardscape, masonry — the structural moves that decide how a property reads.
-              Lighting and irrigation thread through underneath.
+              Landscape design, patios &amp; pavers, and fire features — the anchors that decide how a property lives. Every other discipline we draw builds out from there.
             </p>
           </div>
 
@@ -101,12 +92,11 @@ export default function ServicesPage() {
             {featured.map((service, i) => {
               const photo = photoFor(service.slug);
               const reversed = i % 2 === 1;
-              const num = String(services.findIndex((s) => s.slug === service.slug) + 1).padStart(2, "0");
               return (
                 <article
                   key={service.slug}
                   id={service.slug}
-                  className="grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-16 items-center scroll-mt-28"
+                  className="grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-16 items-center scroll-mt-36"
                 >
                   <div className={`lg:col-span-7 relative aspect-[4/3] lg:aspect-[5/4] overflow-hidden bg-stone ${reversed ? "lg:col-start-6" : ""}`}>
                     <Image
@@ -122,7 +112,7 @@ export default function ServicesPage() {
                       {service.name}
                     </h3>
                     <p className="mt-4 sm:mt-6 text-[15px] sm:text-[16px] lg:text-[17px] text-earth leading-relaxed max-w-md">
-                      {blurbs[service.slug] ?? service.tagline}
+                      {serviceBlurbs[service.slug] ?? fullTagline(service)}
                     </p>
                     <div className="mt-6 sm:mt-9">
                       <TextLink href={`/services/${service.slug}`}>
@@ -143,24 +133,23 @@ export default function ServicesPage() {
           <div className="grid lg:grid-cols-12 gap-6 lg:gap-16 mb-10 sm:mb-14 lg:mb-16 text-center lg:text-left">
             <div className="lg:col-span-6">
               <h2 className="font-display text-[32px] sm:text-[40px] lg:text-[56px] text-bark leading-[1.06] tracking-tight font-light max-w-[18ch] mx-auto lg:mx-0">
-                Threading underneath:{" "}
-                <span className="italic text-moss">light and water.</span>
+                Everything else that{" "}
+                <span className="italic text-moss">completes the property.</span>
               </h2>
             </div>
             <p className="lg:col-span-5 lg:col-start-8 text-[14.5px] sm:text-[16px] text-earth leading-relaxed self-end max-w-md mx-auto lg:mx-0">
-              Outdoor lighting and irrigation are the disciplines you don&rsquo;t see at first — but they&rsquo;re what makes the rest of the design hold up after dark and through a hot July.
+              From outdoor kitchens, masonry, and pool surrounds to pergolas, lighting, and irrigation — every supporting discipline is designed and coordinated under one studio.
             </p>
           </div>
 
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-14 border-t border-border">
             {supporting.map((service) => {
               const photo = photoFor(service.slug);
-              const num = String(services.findIndex((s) => s.slug === service.slug) + 1).padStart(2, "0");
               return (
                 <li
                   key={service.slug}
                   id={service.slug}
-                  className="border-b border-border scroll-mt-28"
+                  className="border-b border-border scroll-mt-36"
                 >
                   <Link
                     href={`/services/${service.slug}`}
@@ -181,7 +170,7 @@ export default function ServicesPage() {
                         {service.name}
                       </h3>
                       <p className="mt-1.5 text-[13.5px] sm:text-[14.5px] text-clay leading-relaxed line-clamp-2 max-w-prose">
-                        {blurbs[service.slug] ?? service.tagline}
+                        {serviceBlurbs[service.slug] ?? fullTagline(service)}
                       </p>
                     </div>
 

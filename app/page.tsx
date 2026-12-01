@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { company, services, journal, serviceAreas } from "@/lib/content";
+import { company, services, serviceBlurbs, fullTagline, journal, serviceAreas } from "@/lib/content";
 import { photos, projectPhotos, photosByService, staffPhotos } from "@/lib/media";
 import { aggregateRatingSchema, buildMetadata, faqSchema } from "@/lib/seo";
 import { getGoogleReviews } from "@/lib/google-reviews";
@@ -57,34 +57,6 @@ const featuredServiceSlugs = [
   "pool-decks",
   "lighting",
 ];
-
-const serviceBlurbs: Record<string, string> = {
-  landscapes:
-    "Master plans, planting design, and seasonal upkeep tuned to Pitt County soil and the way you live.",
-  "patios-pavers":
-    "Brick, paver, and natural-stone patios, composed as outdoor rooms and built to last twenty years.",
-  "outdoor-kitchens":
-    "Built-in grills, pizza ovens, masonry cabinetry, and counters. The room that pulls everyone outside.",
-  "fire-features":
-    "Masonry fireplaces, fire pits, and hearths designed into the patio, so there's a reason to stay out after dark.",
-  "pool-decks":
-    "Paver, travertine, and bluestone decks, coping, and pool-surround landscape, drained and detailed for the long run.",
-  lighting:
-    "Layered low-voltage path, accent, and architectural lighting. Fewer fixtures, better aim, warmer light.",
-  // Remaining services keep their blurbs available for the dropdown / footer.
-  masonry:
-    "Hand-laid stone, brick, and veneer, set by Yardie masons and never subcontracted out.",
-  "walkways-driveways":
-    "Brick walks, stepping stones, and paver drives that shape the way you approach the house.",
-  "retaining-walls":
-    "Engineered stone and segmental walls, with drainage, batter, and reinforcement designed in.",
-  "pergolas-pavilions":
-    "Cedar, ipe, and stone-column pergolas plus full pavilions and screened porches.",
-  "water-features":
-    "Spillways, fountains, and pondless waterfalls that bring sound, movement, and reflection to the garden.",
-  irrigation:
-    "Smart-controller systems sized to plant type and soil, designed to use less water and keep gardens healthier.",
-};
 
 // Process — six steps, each photographed at the corresponding moment
 // of an actual job. Each photo was vetted to actually show what the
@@ -263,7 +235,7 @@ export default async function Home() {
                         {service.name}
                       </h3>
                       <p className="mt-3 sm:mt-4 text-[14px] sm:text-[14.5px] text-clay leading-relaxed flex-1">
-                        {serviceBlurbs[service.slug] ?? service.tagline}
+                        {serviceBlurbs[service.slug] ?? fullTagline(service)}
                       </p>
                       <span className="mt-6 sm:mt-7 inline-block text-[12.5px] font-medium text-bark transition-colors duration-300 group-hover:text-moss">
                         <span className="relative pb-1">

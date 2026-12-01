@@ -675,6 +675,39 @@ export const services: Service[] = [
   },
 ];
 
+// Single source of truth for short service summaries used on card grids
+// (homepage, /services directory, and /service-areas/[slug]).
+export const serviceBlurbs: Record<string, string> = {
+  landscapes:
+    "Master plans, planting design, and seasonal upkeep tuned to Pitt County soil and the way you live.",
+  "patios-pavers":
+    "Brick, paver, and natural-stone patios, composed as outdoor rooms and built to last twenty years.",
+  "outdoor-kitchens":
+    "Built-in grills, pizza ovens, masonry cabinetry, and counters. The room that pulls everyone outside.",
+  "fire-features":
+    "Masonry fireplaces, fire pits, and hearths designed into the patio, so there's a reason to stay out after dark.",
+  "pool-decks":
+    "Paver, travertine, and bluestone decks, coping, and pool-surround landscape, drained and detailed for the long run.",
+  lighting:
+    "Layered low-voltage path, accent, and architectural lighting. Fewer fixtures, better aim, warmer light.",
+  masonry:
+    "Hand-laid stone, brick, and veneer, set by Yardie masons and never subcontracted out.",
+  "walkways-driveways":
+    "Brick walks, stepping stones, and paver drives that shape the way you approach the house.",
+  "retaining-walls":
+    "Engineered stone and segmental walls, with drainage, batter, and reinforcement designed in.",
+  "pergolas-pavilions":
+    "Cedar, ipe, and stone-column pergolas plus full pavilions and screened porches.",
+  "water-features":
+    "Spillways, fountains, and pondless waterfalls that bring sound, movement, and reflection to the garden.",
+  irrigation:
+    "Smart-controller systems sized to plant type and soil, designed to use less water and keep gardens healthier.",
+};
+
+export function fullTagline(service: Pick<Service, "tagline" | "italicTail">): string {
+  return service.italicTail ? `${service.tagline} ${service.italicTail}` : service.tagline;
+}
+
 // ─── Process ────────────────────────────────────────────────
 export const process = [
   {
